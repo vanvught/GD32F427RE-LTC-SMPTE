@@ -27,7 +27,7 @@
 
 #include "ltc_etc.h"
 #include "common/utils/utils_hex.h"
-#include "ip4/ip4_address.h"
+#include "ip4/address.h"
 #include "network_udp.h"
 #include "network_igmp.h"
 #include "output/ltc_output.h"

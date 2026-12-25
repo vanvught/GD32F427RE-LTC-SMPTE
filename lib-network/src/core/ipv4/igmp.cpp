@@ -23,47 +23,28 @@
  * THE SOFTWARE.
  */
 
-#ifndef CONFIG_REMOTECONFIG_MINIMUM
+#ifndef CONFIG_IGMP_NO_OPTIMIZE
 #pragma GCC push_options
 #pragma GCC optimize("O2")
 #pragma GCC optimize("no-tree-loop-distribute-patterns")
-#endif // CONFIG_REMOTECONFIG_MINIMUM
+#endif // CONFIG_IGMP_NO_OPTIMIZE
 
 #include <cstdint>
 #include <cstring>
 #include <cstdlib> // IWYU pragma: keep // Needed for random())
+#include <bit>
 #include <cassert>
 
 #include "net_config.h"
-#include "../src/core/network_memcpy.h"
-#include "../src/core/network_private.h"
+#include "../memcpy.h"
+#include "../private.h"
 #include "core/netif.h"
 #include "core/ip4/igmp.h"
 #include "core/protocol/ieee.h"
 #include "core/protocol/igmp.h"
 #include "softwaretimers.h" // IWYU pragma: keep
-#include "firmware/debug/debug_debug.h"
 #include "common/utils/utils_print.h"
-
-#ifdef DEBUG_NETWORK_IGMP
-#define IGMP_DEBUG_ENTRY() DEBUG_ENTRY()
-#define IGMP_DEBUG_EXIT() DEBUG_EXIT()
-#define IGMP_DEBUG_PRINTF(...) DEBUG_PRINTF(__VA_ARGS__)
-#define IGMP_DEBUG_PUTS(...) DEBUG_PUTS(__VA_ARGS__)
-#else
-#define IGMP_DEBUG_ENTRY() \
-    do {                     \
-    } while (false)
-#define IGMP_DEBUG_EXIT() \
-    do {                    \
-    } while (false)
-#define IGMP_DEBUG_PRINTF(...) \
-    do {                         \
-    } while (false)
-#define IGMP_DEBUG_PUTS(...) \
-    do {                       \
-    } while (false)
-#endif // DEBUG_NETWORK_IGMP
+#include "debug.h"
 
 /*
  * https://www.rfc-editor.org/rfc/rfc2236.html
@@ -159,15 +140,15 @@ void __attribute__((cold)) Init() {
 
     // Ethernet
     std::memcpy(s_report.ether.src, netif::global::netif_default.hwaddr, network::ethernet::kAddressLength);
-    s_report.ether.type = __builtin_bswap16(network::ethernet::Type::kIPv4);
+    s_report.ether.type = std::byteswap<uint16_t>(network::ethernet::Type::kIPv4);
 
     // IPv4
     s_report.ip4.ver_ihl = 0x46; // TODO(avv):
     s_report.ip4.tos = 0;
-    s_report.ip4.flags_froff = __builtin_bswap16(network::ip4::Flags::kFlagDf);
+    s_report.ip4.flags_froff = std::byteswap<uint16_t>(network::ip4::Flags::kFlagDf);
     s_report.ip4.ttl = 1;
     s_report.ip4.proto = network::ip4::Proto::kIgmp;
-    s_report.ip4.len = __builtin_bswap16(kIPv4IgmpReportHeadersSize);
+    s_report.ip4.len = std::byteswap<uint16_t>(kIPv4IgmpReportHeadersSize);
     // IPv4 options
     s_report.igmp.report.ip4_options = 0x00000494; // TODO(avv):
 
@@ -183,15 +164,15 @@ void __attribute__((cold)) Init() {
     s_leave.ether.dst[4] = 0x00;
     s_leave.ether.dst[5] = 0x02;
     std::memcpy(s_leave.ether.src, netif::global::netif_default.hwaddr, network::ethernet::kAddressLength);
-    s_leave.ether.type = __builtin_bswap16(network::ethernet::Type::kIPv4);
+    s_leave.ether.type = std::byteswap<uint16_t>(network::ethernet::Type::kIPv4);
 
     // IPv4
     s_leave.ip4.ver_ihl = 0x46; // TODO(avv):
     s_leave.ip4.tos = 0;
-    s_leave.ip4.flags_froff = __builtin_bswap16(network::ip4::Flags::kFlagDf);
+    s_leave.ip4.flags_froff = std::byteswap<uint16_t>(network::ip4::Flags::kFlagDf);
     s_leave.ip4.ttl = 1;
     s_leave.ip4.proto = network::ip4::Proto::kIgmp;
-    s_leave.ip4.len = __builtin_bswap16(kIPv4IgmpReportHeadersSize);
+    s_leave.ip4.len = std::byteswap<uint16_t>(kIPv4IgmpReportHeadersSize);
     s_leave.ip4.dst[0] = 0xE0; // 224
     s_leave.ip4.dst[1] = 0x00; // 0
     s_leave.ip4.dst[2] = 0x00; // 0
@@ -267,7 +248,7 @@ __attribute__((hot)) void Input(const struct Header* p_igmp) {
         pcast32 igmp_generic_address;
         igmp_generic_address.u32 = 0x010000e0;
 
-        if (memcmp(p_igmp->ip4.dst, igmp_generic_address.u8, 4) == 0) {
+        if (std::memcmp(p_igmp->ip4.dst, igmp_generic_address.u8, 4) == 0) {
             is_general_request = true;
         }
 
@@ -282,11 +263,11 @@ __attribute__((hot)) void Input(const struct Header* p_igmp) {
             if (is_general_request || (memcmp(p_igmp->ip4.dst, group_address.u8, network::ip4::kAddressLength) == 0)) {
                 if (group.state == kDelayingMember) {
                     if (p_igmp->igmp.igmp.max_resp_time < group.timer) {
-                        group.timer = (1 + p_igmp->igmp.igmp.max_resp_time / 2);
+                        group.timer = (1U + (p_igmp->igmp.igmp.max_resp_time / 2));
                     }
                 } else { // s_groups[s_joins_allowed_index].state == IDLE_MEMBER
                     group.state = kDelayingMember;
-                    group.timer = (1 + p_igmp->igmp.igmp.max_resp_time / 2);
+                    group.timer = (1U + (p_igmp->igmp.igmp.max_resp_time / 2));
                 }
             }
         }
@@ -327,16 +308,16 @@ void static Join(uint32_t group_address) {
         return;
     }
 
-    for (int i = 0; i < IGMP_MAX_JOINS_ALLOWED; i++) {
-        if (s_groups[i].group_address == group_address) {
+    for (auto& group : s_groups) {
+        if (group.group_address == group_address) {
             IGMP_DEBUG_EXIT();
             return;
         }
 
-        if (s_groups[i].group_address == 0) {
-            s_groups[i].group_address = group_address;
-            s_groups[i].state = kDelayingMember;
-            s_groups[i].timer = 2; // TODO(avv):
+        if (group.group_address == 0) {
+            group.group_address = group_address;
+            group.state = kDelayingMember;
+            group.timer = 2; // TODO(avv):
 
 #ifdef CONFIG_EMAC_HASH_MULTICAST_FILTER
             pcast32 multicast_ip;
@@ -352,7 +333,7 @@ void static Join(uint32_t group_address) {
         }
     }
 
-	ERROR("Max joins reached.\n");
+    ERROR("Max joins reached.");
     IGMP_DEBUG_ENTRY();
 }
 
@@ -376,7 +357,7 @@ static void Leave(uint32_t group_address) {
         }
     }
 
-	ERROR("Group address not found.\n");
+    ERROR("Group address not found.");
     IGMP_DEBUG_EXIT();
 }
 
@@ -413,6 +394,6 @@ void ReportGroups() {
 // <---
 } // namespace network::igmp
 
-#ifndef CONFIG_REMOTECONFIG_MINIMUM
+#ifndef CONFIG_IGMP_NO_OPTIMIZE
 #pragma GCC pop_options
-#endif // CONFIG_REMOTECONFIG_MINIMUM
+#endif // CONFIG_IGMP_NO_OPTIMIZE

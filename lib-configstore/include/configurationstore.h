@@ -23,13 +23,13 @@
  * THE SOFTWARE.
  */
 
-#ifndef CONFIGURATIONSTORE_H_
-#define CONFIGURATIONSTORE_H_
+#ifndef LIB_CONFIGSTORE_INCLUDE_CONFIGURATIONSTORE_H_
+#define LIB_CONFIGSTORE_INCLUDE_CONFIGURATIONSTORE_H_
 
 #include <cstdint>
 #include <cstddef>
 
-#if defined(_MSC_VER)
+#ifdef _MSC_VER
 #pragma pack(push, 1)
 #define PACKED
 #elif defined(__GNUC__) || defined(__clang__)
@@ -37,7 +37,7 @@
 #else
 #pragma pack(1)
 #define PACKED
-#endif
+#endif // _MSC_VER
 
 namespace common::store {
 inline constexpr size_t kGlobalSize = 16;
@@ -425,8 +425,8 @@ struct Flags {
 struct Ltc {
     uint32_t flags;
     uint8_t source;
-    uint8_t reserved;
-    uint16_t disabled_outputs;
+    uint8_t volume;
+    uint8_t disabled_outputs;
     uint8_t ntp_year;
     uint8_t ntp_month;
     uint8_t ntp_day;
@@ -445,7 +445,7 @@ struct Ltc {
     uint8_t skip_seconds;
     uint8_t reserved8;
     uint8_t reserved1[12];
-    uint8_t reserved2;
+    uint8_t reserved2[2];
     uint16_t osc_port;
     int32_t utc_offset;
     uint32_t time_code_ip;
@@ -738,13 +738,13 @@ struct ConfigurationStore {
 
 static_assert(offsetof(ConfigurationStore, global) == 16, "Wrong offset: global");
 
-#if defined(_MSC_VER)
+#ifdef _MSC_VER
 #pragma pack(pop)
 #elif defined(__GNUC__) || defined(__clang__)
 #undef PACKED
 #else
 #pragma pack()
 #undef PACKED
-#endif
+#endif // _MSC_VER
 
-#endif // CONFIGURATIONSTORE_H_
+#endif // LIB_CONFIGSTORE_INCLUDE_CONFIGURATIONSTORE_H_

@@ -32,8 +32,10 @@
 #include "common/utils/utils_string.h"
 #include "firmware/debug/debug_dump.h"
 #include "firmware/firmwareversion.h"
+#include "network_config.h"
 #include "timing.h"
 #include "network_udp.h"
+#include "ip4/address.h"
 #if !defined(CONFIG_REMOTECONFIG_MINIMUM)
 #include "apps/mdns.h"
 #include "json/remoteconfigparams.h"
@@ -41,6 +43,7 @@
 #include "common/utils/utils_array.h"
 #include "display.h"
 #include "configstore.h"
+#include "debug.h"
 
 namespace remoteconfig::udp {
 static constexpr auto kPort = 0x2905;

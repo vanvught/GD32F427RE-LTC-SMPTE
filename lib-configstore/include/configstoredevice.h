@@ -23,8 +23,8 @@
  * THE SOFTWARE.
  */
 
-#ifndef CONFIGSTOREDEVICE_H_
-#define CONFIGSTOREDEVICE_H_
+#ifndef LIB_CONFIGSTORE_INCLUDE_CONFIGSTOREDEVICE_H_
+#define LIB_CONFIGSTORE_INCLUDE_CONFIGSTOREDEVICE_H_
 
 #include <cstdint>
 #include <span>
@@ -33,15 +33,15 @@ namespace storedevice {
 enum class Result { kOk, kError };
 } // namespace storedevice
 
-#if defined(CONFIG_STORE_USE_I2C)
+#ifdef CONFIG_STORE_USE_I2C
 #include "i2c/at24cxx.h"
 class StoreDevice : AT24C32 {
-#elif defined(CONFIG_STORE_USE_ROM)
+#elifdef CONFIG_STORE_USE_ROM
 #include "flashcode.h"
 class StoreDevice : FlashCode {
 #else
 class StoreDevice {
-#endif
+#endif // CONFIG_STORE_USE_I2C
    public:
     StoreDevice();
     ~StoreDevice();
@@ -58,4 +58,4 @@ class StoreDevice {
     bool detected_{false};
 };
 
-#endif // CONFIGSTOREDEVICE_H_
+#endif // LIB_CONFIGSTORE_INCLUDE_CONFIGSTOREDEVICE_H_

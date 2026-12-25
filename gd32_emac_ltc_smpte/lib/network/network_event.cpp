@@ -27,7 +27,7 @@
 
 #include "core/netif.h"
 #include "display.h"
-#include "ip4/ip4_address.h"
+#include "ip4/address.h"
 #include "emac/emac.h"
 #include "network_config.h"
 #include "network_iface.h"

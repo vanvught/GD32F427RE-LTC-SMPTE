@@ -57,11 +57,11 @@ void LtcParams::SetOutput(std::string_view key, std::string_view value) {
         const auto kOutput = ::ltc::OutputFromName(key);
 
         if (value.starts_with('D')) {
-            store_ltc.disabled_outputs |= std::to_underlying(kOutput);
+            store_ltc.disabled_outputs = static_cast<uint8_t>(store_ltc.disabled_outputs | std::to_underlying(kOutput));
             return;
         }
 
-        store_ltc.disabled_outputs &= static_cast<uint16_t>(~std::to_underlying(kOutput));
+        store_ltc.disabled_outputs = static_cast<uint8_t>(store_ltc.disabled_outputs & ~std::to_underlying(kOutput));
         return;
     }
 }
